@@ -165,6 +165,9 @@ if os.path.exists(os.path.join(_tdir, "key.txt")):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from tour_pages import tour_story
     story += tour_story(_tdir, open(os.path.join(_tdir, "key.txt")).read().strip(), H2, B, CELL, CELLB, SM, TEAL, PANEL, esc, st)
+if bullets("About and updates"):
+    story.append(Paragraph("About and updates", H2))
+    for t in bullets("About and updates"): story.append(Paragraph("&bull; " + esc(t), B))
 story.append(Paragraph("Install and use", H2))
 for t in ["Windows: run the installer (.exe). macOS: open the installer (.pkg or .dmg). Linux: install the Flatpak with <font name='Courier'>flatpak install --user</font> and the .flatpak file, or copy the .vst3 folder to ~/.vst3.",
           "Everything works offline. Rescan plugins in your DAW, then look for the plugin under Studio 87.",

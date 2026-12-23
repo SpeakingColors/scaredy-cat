@@ -45,6 +45,12 @@ Scaredy Cat is a volume shaper that makes your sound duck, pump or chop in time 
 - Audio hit duck
 - Bass-only duck
 
+# About and updates
+- About Scaredy Cat (Menu button in the header) has two buttons for updates and the source code.
+- Open Studio 87 Gear Updater: opens Studio 87 Gear Updater to check this plugin for updates. Nothing is sent anywhere. If it is not installed, the GitHub page opens instead and a one-line note tells you so.
+- Open on GitHub: opens this plugin's home page on GitHub in your browser. Nothing is sent by the plugin.
+- Get Studio 87 Gear Updater from github.com/SpeakingColors/gearupdater/releases.
+
 # Recommendations
 - Kick pump: Speed 1/4, shape Pump, Smooth 3 to 6 %. Keep the High band shallower than the Low band so the hats stay open while the bass ducks.
 - Bass only: set Mid and High to 0 % (or use the Bass-only duck preset) so only the low band pumps.
