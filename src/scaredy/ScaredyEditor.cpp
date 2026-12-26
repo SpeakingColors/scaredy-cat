@@ -5,7 +5,8 @@
 #include <set>
 #include <catui/CatLookAndFeel.h>
 #include <catui/RenderGate.h>
-#include <catui/FxLogos.h>
+#include "common/Theme.h"
+#include "common/BrandHead.h"
 
 using namespace scaredy;
 using catui::Colours;
@@ -14,10 +15,30 @@ namespace
 {
 constexpr int kBaseW = 1180, kBaseH = 856, kMinW = 708, kMaxW = 2360, kCheek = 22, kContentW = kBaseW - 2 * kCheek;
 
+// The colours were drawn for Neon Navy; the other two looks take their own shade for each of them.
+juce::Colour nv(juce::uint32 navy)
+{
+    const int k = catfx::theme::index(); if (k == 1) return juce::Colour(navy);
+    switch (navy)
+    {
+        case 0xff111130: return juce::Colour(k == 0 ? 0xff0b0c0f : 0xff151618);      // fields and buttons
+        case 0xff0b0b20: return juce::Colour(k == 0 ? 0xff0b0b0d : 0xff111214);      // bubbles, text on lit buttons
+        case 0xff161638: return juce::Colour(k == 0 ? 0xff101114 : 0xff1e1f22);      // window
+        case 0xff1f1f4a: return juce::Colour(k == 0 ? 0xff1c1d22 : 0xff26272b);      // cards
+        case 0xff2C2C62: return juce::Colour(k == 0 ? 0xff22242a : 0xff2d2f34);
+        case 0xff0f0f2b: return juce::Colour(k == 0 ? 0xff06080a : 0xff0b0c0d);      // displays
+        case 0xff34346a: return juce::Colour(0xff33363f);                            // knob, light and dark side
+        case 0xff15153a: return juce::Colour(0xff17181c);
+        case 0xff3a3a6a: return juce::Colour(0xff3a3d48);
+        case 0xff9aa0c8: return juce::Colour(0xffa9adb8);
+        default: return juce::Colour(navy);
+    }
+}
+
 juce::Colour bandCol(int b) { return b == 0 ? catui::SodaPop::orange() : b == 1 ? catui::SodaPop::orchid() : catui::SodaPop::mint(); }
 const char* bandName(int b) { return b == 0 ? "LOW" : b == 1 ? "MID" : "HIGH"; }
-juce::Colour card()    { return juce::Colour(0xff1f1f4a); }
-juce::Colour well()    { return juce::Colour(0xff0f0f2b); }
+juce::Colour card()    { return nv(0xff1f1f4a); }
+juce::Colour well()    { return nv(0xff0f0f2b); }
 juce::Colour hotRed()  { return catui::SodaPop::hotPink(); }
 juce::Colour title()   { return catui::SodaPop::mistLilac(); }
 juce::String dbText(float lin) { const float d = juce::Decibels::gainToDecibels(lin, -100.f); return d <= -99.f ? juce::String("-inf") : juce::String(d, 1); }
@@ -34,23 +55,28 @@ void drawXArrows(juce::Graphics& g, float x, float cy)
 class ScaredyLAF : public catui::CatLookAndFeel
 {
 public:
-    ScaredyLAF()
+    explicit ScaredyLAF(int) { apply(); }
+    void apply()
     {
-        setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff111130));
+        setColour(juce::ComboBox::backgroundColourId, nv(0xff111130));
         setColour(juce::ComboBox::textColourId, Colours::text());
         setColour(juce::ComboBox::outlineColourId, Colours::dim().withAlpha(0.35f));
         setColour(juce::ComboBox::arrowColourId, Colours::accent());
-        setColour(juce::PopupMenu::backgroundColourId, juce::Colour(0xff161638));
+        setColour(juce::PopupMenu::backgroundColourId, nv(0xff161638));
         setColour(juce::PopupMenu::textColourId, Colours::text());
         setColour(juce::PopupMenu::highlightedBackgroundColourId, catui::SodaPop::periwinkle());
-        setColour(juce::TooltipWindow::backgroundColourId, juce::Colour(0xff0b0b20));
+        setColour(juce::TooltipWindow::backgroundColourId, nv(0xff0b0b20));
         setColour(juce::TooltipWindow::textColourId, Colours::text());
         setColour(juce::TooltipWindow::outlineColourId, catui::SodaPop::periwinkle());
         setColour(juce::Slider::textBoxTextColourId, Colours::text());
         setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
         setColour(juce::Slider::textBoxBackgroundColourId, juce::Colours::transparentBlack);
-        setColour(juce::TextButton::buttonColourId, juce::Colour(0xff111130));
+        setColour(juce::TextButton::buttonColourId, nv(0xff111130));
     }
+    juce::Font getComboBoxFont(juce::ComboBox&) override { return juce::Font(catfx::theme::font(13.f)); }
+    juce::Font getTextButtonFont(juce::TextButton&, int) override { return juce::Font(catfx::theme::font(13.f)); }
+    juce::Font getPopupMenuFont() override { return juce::Font(catfx::theme::font(13.f)); }
+    juce::Label* createSliderTextBox(juce::Slider& s) override { auto* l = catui::CatLookAndFeel::createSliderTextBox(s); l->setFont(juce::Font(catfx::theme::mono(11.f))); return l; }
     void drawRotarySlider(juce::Graphics& g, int x, int y, int w, int h, float pos, float a0, float a1, juce::Slider& s) override
     {
         const auto neon = s.findColour(juce::Slider::rotarySliderFillColourId);
@@ -65,7 +91,7 @@ public:
             g.drawLine(cx + c * (R * 0.80f), cy + sn * (R * 0.80f), cx + c * (R * 0.96f), cy + sn * (R * 0.96f), juce::jmax(1.5f, d * 0.022f));
         }
         const auto body = r.reduced(d * 0.17f);
-        g.setGradientFill(juce::ColourGradient(juce::Colour(0xff34346a), body.getX(), body.getY(), juce::Colour(0xff15153a), body.getRight(), body.getBottom(), false));
+        g.setGradientFill(juce::ColourGradient(nv(0xff34346a), body.getX(), body.getY(), nv(0xff15153a), body.getRight(), body.getBottom(), false));
         g.fillEllipse(body);
         g.setColour(neon.withAlpha(0.55f)); g.drawEllipse(body, 1.5f);
         juce::Path tick; tick.addRoundedRectangle(-1.6f, -body.getHeight() * 0.5f + 3.f, 3.2f, body.getHeight() * 0.28f, 1.2f);
@@ -83,13 +109,13 @@ public:
     void paint(juce::Graphics& g) override
     {
         auto r = getLocalBounds().toFloat();
-        g.setColour(juce::Colour(0xff111130)); g.fillRoundedRectangle(r, 5.f);
+        g.setColour(nv(0xff111130)); g.fillRoundedRectangle(r, 5.f);
         const float w = r.getWidth() / (float) items.size();
         for (int i = 0; i < items.size(); ++i)
         {
             auto b = juce::Rectangle<float>(r.getX() + w * (float) i, r.getY(), w, r.getHeight()).reduced(2.f);
             if (i == idx) { g.setColour(col); g.fillRoundedRectangle(b, 4.f); }
-            g.setColour(i == idx ? juce::Colour(0xff0b0b20) : Colours::text()); g.setFont(juce::FontOptions(12.f, juce::Font::bold));
+            g.setColour(i == idx ? nv(0xff0b0b20) : Colours::text()); g.setFont(catfx::theme::font(12.f, true));
             g.drawText(items[i], b.toNearestInt(), juce::Justification::centred);
         }
         g.setColour(Colours::dim().withAlpha(0.35f)); g.drawRoundedRectangle(r.reduced(0.5f), 5.f, 1.f);
@@ -116,17 +142,17 @@ public:
         auto r = getLocalBounds().toFloat();
         if (isPill)
         {
-            g.setColour(state ? col : juce::Colour(0xff111130)); g.fillRoundedRectangle(r.reduced(1.f), 5.f);
+            g.setColour(state ? col : nv(0xff111130)); g.fillRoundedRectangle(r.reduced(1.f), 5.f);
             g.setColour(state ? col.brighter(0.2f) : Colours::dim().withAlpha(0.4f)); g.drawRoundedRectangle(r.reduced(1.5f), 5.f, 1.2f);
-            g.setColour(state ? juce::Colour(0xff0b0b20) : Colours::text()); g.setFont(juce::FontOptions(12.f, juce::Font::bold));
+            g.setColour(state ? nv(0xff0b0b20) : Colours::text()); g.setFont(catfx::theme::font(12.f, true));
             g.drawText(label, r.toNearestInt(), juce::Justification::centred);
             return;
         }
         auto box = r.withWidth(16.f).withSizeKeepingCentre(16.f, 16.f).withX(r.getX() + 1.f);
-        g.setColour(juce::Colour(0xff111130)); g.fillRoundedRectangle(box, 3.f);
+        g.setColour(nv(0xff111130)); g.fillRoundedRectangle(box, 3.f);
         g.setColour(col); g.drawRoundedRectangle(box, 3.f, 1.5f);
         if (state) { juce::Path t; t.startNewSubPath(box.getX() + 3.5f, box.getCentreY()); t.lineTo(box.getX() + 7.f, box.getBottom() - 4.f); t.lineTo(box.getRight() - 3.f, box.getY() + 4.f); g.strokePath(t, juce::PathStrokeType(2.2f)); }
-        g.setColour(state ? col : Colours::text()); g.setFont(juce::FontOptions(13.f));
+        g.setColour(state ? col : Colours::text()); g.setFont(catfx::theme::font(13.f));
         g.drawText(label, r.withTrimmedLeft(24.f).toNearestInt(), juce::Justification::centredLeft);
     }
     void mouseDown(const juce::MouseEvent&) override { att.setValueAsCompleteGesture(state ? 0.f : 1.f); }
@@ -143,7 +169,7 @@ public:
         : param(p), fmt(std::move(text)), col(c), n(count), att(p, [this](float v) { idx = (int) std::lround(v); repaint(); }) { att.sendInitialUpdate(); }
     void paint(juce::Graphics& g) override
     {
-        g.setColour(col); g.setFont(juce::FontOptions(12.5f)); g.drawText(fmt(idx), getLocalBounds(), juce::Justification::centredRight);
+        g.setColour(col); g.setFont(catfx::theme::font(12.5f)); g.drawText(fmt(idx), getLocalBounds(), juce::Justification::centredRight);
     }
     void mouseDown(const juce::MouseEvent& e) override { att.setValueAsCompleteGesture((float) ((idx + (e.mods.isPopupMenu() ? n - 1 : 1)) % n)); }
 private:
@@ -160,11 +186,11 @@ public:
     void paint(juce::Graphics& g) override
     {
         auto r = getLocalBounds().toFloat();
-        if (box) { g.setColour(juce::Colour(0xff111130)); g.fillRoundedRectangle(r, 5.f); g.setColour(col.withAlpha(0.7f)); g.drawRoundedRectangle(r.reduced(0.5f), 5.f, 1.2f); }
-        const auto vtxt = fmt(val); g.setFont(juce::FontOptions(13.f, juce::Font::bold));
+        if (box) { g.setColour(nv(0xff111130)); g.fillRoundedRectangle(r, 5.f); g.setColour(col.withAlpha(0.7f)); g.drawRoundedRectangle(r.reduced(0.5f), 5.f, 1.2f); }
+        const auto vtxt = fmt(val); g.setFont(catfx::theme::font(13.f, true));
         const float vw = juce::GlyphArrangement::getStringWidth(g.getCurrentFont(), vtxt) + 2.f;
         g.setColour(col); g.drawText(vtxt, r.withTrimmedRight(8.f).toNearestInt(), juce::Justification::centredRight);
-        g.setColour(Colours::dim()); g.setFont(juce::FontOptions(11.f)); g.drawText(pre, r.withTrimmedLeft(8.f).withTrimmedRight(vw + 10.f).toNearestInt(), juce::Justification::centredLeft);
+        g.setColour(Colours::dim()); g.setFont(catfx::theme::font(11.f)); g.drawText(pre, r.withTrimmedLeft(8.f).withTrimmedRight(vw + 10.f).toNearestInt(), juce::Justification::centredLeft);
     }
     void mouseDown(const juce::MouseEvent& e) override
     {
@@ -194,9 +220,9 @@ public:
     void paint(juce::Graphics& g) override
     {
         auto r = getLocalBounds().toFloat().reduced(1.f);
-        g.setColour(on ? bandCol(b) : juce::Colour(0xff111130)); g.fillRoundedRectangle(r, 4.f);
+        g.setColour(on ? bandCol(b) : nv(0xff111130)); g.fillRoundedRectangle(r, 4.f);
         g.setColour(bandCol(b).withAlpha(0.8f)); g.drawRoundedRectangle(r, 4.f, 1.f);
-        g.setColour(on ? juce::Colour(0xff0b0b20) : Colours::text()); g.setFont(juce::FontOptions(11.f, juce::Font::bold)); g.drawText("S", r.toNearestInt(), juce::Justification::centred);
+        g.setColour(on ? nv(0xff0b0b20) : Colours::text()); g.setFont(catfx::theme::font(11.f, true)); g.drawText("S", r.toNearestInt(), juce::Justification::centred);
     }
     void mouseDown(const juce::MouseEvent&) override { att.setValueAsCompleteGesture(on ? 0.f : (float) (b + 1)); }
 private:
@@ -255,7 +281,7 @@ public:
         }
         if (multi)
         {
-            g.setFont(juce::FontOptions(10.f, juce::Font::bold));
+            g.setFont(catfx::theme::font(10.f, true));
             for (int w = 0; w < 2; ++w)
             {
                 const double f = w == 0 ? f1 : f2; const float x = r.getX() + r.getWidth() * freqToN((float) f);
@@ -355,7 +381,7 @@ public:
                 g.setColour(juce::Colours::white.withAlpha(beat ? 0.16f : 0.055f)); g.drawVerticalLine((int) x, box.getY(), box.getBottom());
             }
             static const float gs[5] = { 1.f, 0.5f, 0.25f, 0.1f, 0.f }; static const char* gl[5] = { "0 dB", "-6", "-12", "-20", "-inf" };
-            g.setFont(juce::FontOptions(9.5f));
+            g.setFont(catfx::theme::mono(9.5f));
             for (int k = 0; k < 5; ++k)
             {
                 const float y = in.getBottom() - gs[k] * in.getHeight();
@@ -394,7 +420,7 @@ public:
             g.setColour(hotRed().withAlpha(0.9f)); g.drawVerticalLine((int) hx, box.getY(), box.getBottom());
             g.setColour(juce::Colours::white); g.fillEllipse(hx - 3.5f, hy - 3.5f, 7.f, 7.f);
             g.restoreState();
-            g.setColour(col); g.setFont(juce::FontOptions(10.5f, juce::Font::bold)); g.drawText(bandName(b), (int) box.getX() + 6, (int) box.getY() + 3, 60, 12, juce::Justification::left);
+            g.setColour(col); g.setFont(catfx::theme::font(10.5f, true)); g.drawText(bandName(b), (int) box.getX() + 6, (int) box.getY() + 3, 60, 12, juce::Justification::left);
             g.setColour(juce::Colours::black.withAlpha(0.7f)); g.drawHorizontalLine((int) box.getBottom() - 1, box.getX(), box.getRight());
             if (b == activeLane) { g.setColour(col.withAlpha(0.55f)); g.drawRect(box.reduced(0.5f), 1.f); }
         }
@@ -403,7 +429,7 @@ public:
             const auto in = inner(dragLane); g.setColour(juce::Colours::white.withAlpha(0.85f));
             const float dl[2] = { 5.f, 4.f }; g.drawDashedLine(juce::Line<float>(in.getX() + drawX0 * in.getWidth(), in.getBottom() - drawY0 * in.getHeight(), in.getX() + drawX1 * in.getWidth(), in.getBottom() - drawY1 * in.getHeight()), dl, 2, 1.5f);
         }
-        if (locked()) { g.setColour(juce::Colours::black.withAlpha(0.35f)); g.fillRect(getLocalBounds()); g.setColour(Colours::accent()); g.setFont(juce::FontOptions(13.f, juce::Font::bold)); g.drawText("LOCKED", getLocalBounds().removeFromTop(20).removeFromRight(80), juce::Justification::centredRight); }
+        if (locked()) { g.setColour(juce::Colours::black.withAlpha(0.35f)); g.fillRect(getLocalBounds()); g.setColour(Colours::accent()); g.setFont(catfx::theme::font(13.f, true)); g.drawText("LOCKED", getLocalBounds().removeFromTop(20).removeFromRight(80), juce::Justification::centredRight); }
     }
 
     void mouseDown(const juce::MouseEvent& e) override
@@ -527,11 +553,11 @@ public:
         auto r = getLocalBounds().toFloat();
         if (isItemHighlighted()) { g.setColour(catui::SodaPop::periwinkle().withAlpha(0.35f)); g.fillRoundedRectangle(r.reduced(2.f), 5.f); }
         auto t = r.removeFromLeft(84.f).reduced(6.f, 4.f);
-        g.setColour(juce::Colour(0xff111130)); g.fillRoundedRectangle(t, 4.f); g.setColour(Colours::dim().withAlpha(0.4f)); g.drawRoundedRectangle(t.reduced(0.5f), 4.f, 1.f);
+        g.setColour(nv(0xff111130)); g.fillRoundedRectangle(t, 4.f); g.setColour(Colours::dim().withAlpha(0.4f)); g.drawRoundedRectangle(t.reduced(0.5f), 4.f, 1.f);
         juce::Path p; const auto in = t.reduced(6.f, 5.f);
         for (int k = 0; k <= 48; ++k) { const float x = (float) k / 48.f, y = evalCurve(cv, x); const float px = in.getX() + x * in.getWidth(), py = in.getBottom() - y * in.getHeight(); if (k == 0) p.startNewSubPath(px, py); else p.lineTo(px, py); }
         g.setColour(colour); g.strokePath(p, juce::PathStrokeType(1.7f));
-        g.setColour(Colours::text()); g.setFont(juce::FontOptions(13.f)); g.drawText(name, r.reduced(6.f, 0.f).toNearestInt(), juce::Justification::centredLeft);
+        g.setColour(Colours::text()); g.setFont(catfx::theme::font(13.f)); g.drawText(name, r.reduced(6.f, 0.f).toNearestInt(), juce::Justification::centredLeft);
     }
 private:
     Curve cv; juce::String name; juce::Colour colour;
@@ -550,7 +576,7 @@ public:
     {
         const int n = 8; const float w = (float) glyphW();
         const auto col = bandCol(env.activeLane);
-        auto chip = [&](juce::Rectangle<float> b) { g.setColour(juce::Colour(0xff111130)); g.fillRoundedRectangle(b, 5.f); g.setColour(Colours::dim().withAlpha(0.4f)); g.drawRoundedRectangle(b.reduced(0.5f), 5.f, 1.f); };
+        auto chip = [&](juce::Rectangle<float> b) { g.setColour(nv(0xff111130)); g.fillRoundedRectangle(b, 5.f); g.setColour(Colours::dim().withAlpha(0.4f)); g.drawRoundedRectangle(b.reduced(0.5f), 5.f, 1.f); };
         for (int i = 0; i < n; ++i)
         {
             auto b = juce::Rectangle<float>((float) i * (w + 5.f), 0.f, w, (float) getHeight()); chip(b);
@@ -558,10 +584,10 @@ public:
             for (int k = 0; k <= 40; ++k) { const float x = (float) k / 40.f, y = evalCurve(cv, x); const float px = in.getX() + x * in.getWidth(), py = in.getBottom() - y * in.getHeight(); if (k == 0) p.startNewSubPath(px, py); else p.lineTo(px, py); }
             g.setColour(col); g.strokePath(p, juce::PathStrokeType(1.8f));
         }
-        chip(libBox()); g.setColour(Colours::text()); g.setFont(juce::FontOptions(12.f)); g.drawText("Shapes", libBox().withTrimmedRight(14.f).toNearestInt(), juce::Justification::centred);
+        chip(libBox()); g.setColour(Colours::text()); g.setFont(catfx::theme::font(12.f)); g.drawText("Shapes", libBox().withTrimmedRight(14.f).toNearestInt(), juce::Justification::centred);
         { const auto a = libBox(); juce::Path tri; tri.addTriangle(a.getRight() - 16.f, a.getCentreY() - 2.f, a.getRight() - 8.f, a.getCentreY() - 2.f, a.getRight() - 12.f, a.getCentreY() + 3.f); g.setColour(Colours::accent()); g.fillPath(tri); }
         chip(addBox()); chip(delBox());
-        g.setColour(catui::SodaPop::mint()); g.setFont(juce::FontOptions(20.f, juce::Font::bold)); g.drawText("+", addBox().toNearestInt(), juce::Justification::centred);
+        g.setColour(catui::SodaPop::mint()); g.setFont(catfx::theme::font(20.f, true)); g.drawText("+", addBox().toNearestInt(), juce::Justification::centred);
         g.setColour(hotRed()); g.drawText("-", delBox().toNearestInt(), juce::Justification::centred);
     }
     void mouseDown(const juce::MouseEvent& e) override
@@ -631,9 +657,9 @@ public:
     void paint(juce::Graphics& g) override
     {
         auto r = getLocalBounds().toFloat().reduced(1.f);
-        g.setColour(on ? Colours::accent() : juce::Colour(0xff111130)); g.fillRoundedRectangle(r, 5.f);
+        g.setColour(on ? Colours::accent() : nv(0xff111130)); g.fillRoundedRectangle(r, 5.f);
         g.setColour(on ? Colours::accent() : Colours::dim().withAlpha(0.4f)); g.drawRoundedRectangle(r, 5.f, 1.f);
-        g.setColour(on ? juce::Colour(0xff0b0b20) : Colours::text()); const auto c = r.reduced(9.f, 8.f); const float st = 1.8f;
+        g.setColour(on ? nv(0xff0b0b20) : Colours::text()); const auto c = r.reduced(9.f, 8.f); const float st = 1.8f;
         juce::Path p;
         switch (kind_)
         {
@@ -665,13 +691,13 @@ public:
     int index() const { return (int) proc.getProp(k, 0); }
     void paint(juce::Graphics& g) override
     {
-        auto r = getLocalBounds().toFloat(); g.setColour(juce::Colour(0xff111130)); g.fillRoundedRectangle(r, 5.f);
+        auto r = getLocalBounds().toFloat(); g.setColour(nv(0xff111130)); g.fillRoundedRectangle(r, 5.f);
         const float w = r.getWidth() / (float) items.size();
         for (int i = 0; i < items.size(); ++i)
         {
             auto b = juce::Rectangle<float>(r.getX() + w * (float) i, r.getY(), w, r.getHeight()).reduced(2.f);
             if (i == index()) { g.setColour(col); g.fillRoundedRectangle(b, 4.f); }
-            g.setColour(i == index() ? juce::Colour(0xff0b0b20) : Colours::text()); g.setFont(juce::FontOptions(11.5f, juce::Font::bold)); g.drawText(items[i], b.toNearestInt(), juce::Justification::centred);
+            g.setColour(i == index() ? nv(0xff0b0b20) : Colours::text()); g.setFont(catfx::theme::font(11.5f, true)); g.drawText(items[i], b.toNearestInt(), juce::Justification::centred);
         }
     }
     void mouseDown(const juce::MouseEvent& e) override { proc.setProp(k, juce::jlimit(0, items.size() - 1, (int) (e.position.x / (getWidth() / (float) items.size())))); repaint(); }
@@ -713,11 +739,11 @@ public:
         const float xs[4] = { r.getX(), x1, x2, r.getRight() };
         for (int b = 0; b < 3; ++b) { g.setColour(bandCol(b).withAlpha(0.07f)); g.fillRect(xs[b], r.getY(), xs[b + 1] - xs[b], r.getHeight()); }
         catfx::viz::dbAxis(g, r, level ? -60.f : -100.f, 0.f, level ? 12.f : 20.f); catfx::viz::freqAxis(g, r);
-        g.setFont(juce::FontOptions(9.5f, juce::Font::bold));
+        g.setFont(catfx::theme::font(9.5f, true));
         for (int b = 0; b < 3; ++b) { g.setColour(bandCol(b)); g.drawText(bandName(b), (int) xs[b] + 4, (int) r.getY() + 1, 40, 11, juce::Justification::left); }
         if (level) paintLevel(g, r, xs); else paintSpectrum(g, r, xs);
         g.setColour(juce::Colours::white.withAlpha(0.8f)); g.drawVerticalLine((int) x1, r.getY(), r.getBottom()); g.drawVerticalLine((int) x2, r.getY(), r.getBottom()); drawXArrows(g, x1, r.getCentreY()); drawXArrows(g, x2, r.getCentreY());
-        g.setFont(juce::FontOptions(9.5f)); g.setColour(juce::Colours::white);
+        g.setFont(catfx::theme::mono(9.5f)); g.setColour(juce::Colours::white);
         g.drawText(juce::String((int) std::lround(f1)) + " Hz", (int) x1 + 2, (int) r.getBottom() - 12, 50, 11, juce::Justification::left);
         g.drawText(f2 >= 1000.f ? juce::String(f2 / 1000.f, 2) + " kHz" : juce::String((int) f2) + " Hz", (int) x2 + 2, (int) r.getBottom() - 12, 60, 11, juce::Justification::left);
     }
@@ -773,7 +799,7 @@ private:
             g.setColour(bandCol(b)); g.drawRect(z.withTop(yOf(post)), 1.2f);
             if (pre > post + 0.1f) { g.setColour(hotRed().withAlpha(0.45f)); g.fillRect(z.withTop(yOf(pre)).withBottom(yOf(post))); }   // the part taken away
             g.setColour(juce::Colours::white.withAlpha(0.85f)); const float dl[2] = { 4.f, 3.f }; g.drawDashedLine({ z.getX(), yOf(pre), z.getRight(), yOf(pre) }, dl, 2, 1.4f);
-            g.setColour(juce::Colours::white); g.setFont(juce::FontOptions(11.f, juce::Font::bold));
+            g.setColour(juce::Colours::white); g.setFont(catfx::theme::font(11.f, true));
             g.drawText(post <= -79.f ? juce::String("-inf") : juce::String(-std::max(0.f, pre - post), 1) + " dB", z.toNearestInt().withHeight(13).withY((int) r.getY() + 12), juce::Justification::centred);
         }
     }
@@ -789,15 +815,17 @@ public:
     {
         const float top = 18.f, bot = (float) getHeight() - 30.f, h = bot - top;
         auto yDb = [&](float db) { return bot - juce::jlimit(0.f, 1.f, (db + 60.f) / 60.f) * h; };
-        g.setFont(juce::FontOptions(10.f)); g.setColour(catfx::viz::green());
+        g.setFont(catfx::theme::mono(10.f)); g.setColour(catfx::viz::green());
         for (float t : { 0.f, -6.f, -12.f, -24.f, -48.f }) { g.drawText(juce::String((int) t), 0, (int) yDb(t) - 5, 30, 10, juce::Justification::right); g.setColour(catfx::viz::grid().brighter(0.4f)); g.drawHorizontalLine((int) yDb(t), 33.f, 98.f); g.setColour(catfx::viz::green()); }
         const float lv[2] = { proc.peakL.load(std::memory_order_relaxed), proc.peakR.load(std::memory_order_relaxed) };
         for (int c = 0; c < 2; ++c)
         {
             const float x = 40.f + (float) c * 26.f, db = juce::Decibels::gainToDecibels(lv[c], -80.f);
             g.setColour(well()); g.fillRect(x, top, 18.f, h);
-            g.setColour(db > -1.f ? hotRed() : db > -9.f ? Colours::accent() : catfx::viz::green()); g.fillRect(x, yDb(db), 18.f, bot - yDb(db));
-            g.setColour(catfx::viz::green()); g.setFont(juce::FontOptions(11.f, juce::Font::bold)); g.drawText(c == 0 ? "L" : "R", (int) x, 2, 18, 12, juce::Justification::centred);
+            g.setColour(catfx::viz::blue()); g.fillRect(x, yDb(db), 18.f, bot - yDb(db));                                    // blue, purple above -12 dB, pink at 0
+            if (db > -12.f) { g.setColour(juce::Colour(0xffA43DFF)); g.fillRect(x, yDb(db), 18.f, yDb(-12.f) - yDb(db)); }
+            if (db > -0.05f) { g.setColour(hotRed()); g.fillRect(x, top, 18.f, 4.f); }
+            g.setColour(catfx::viz::green()); g.setFont(catfx::theme::font(11.f, true)); g.drawText(c == 0 ? "L" : "R", (int) x, 2, 18, 12, juce::Justification::centred);
         }
         // gain reduction per band: grows downward from the top, 0 .. -24 dB
         const float grTop = top, grH = h; auto yGr = [&](float db) { return grTop + juce::jlimit(0.f, 1.f, db / 24.f) * grH; };
@@ -805,18 +833,17 @@ public:
         {
             const float x = 116.f + (float) b * 26.f, gr = -20.f * std::log10(std::max(1e-4f, proc.engine.mGain[b].load(std::memory_order_relaxed)));
             g.setColour(well()); g.fillRect(x, grTop, 18.f, grH); g.setColour(bandCol(b)); g.fillRect(x, grTop, 18.f, yGr(gr) - grTop);
-            g.setFont(juce::FontOptions(11.f, juce::Font::bold)); g.drawText(b == 0 ? "L" : b == 1 ? "M" : "H", (int) x, 2, 18, 12, juce::Justification::centred);
+            g.setFont(catfx::theme::font(11.f, true)); g.drawText(b == 0 ? "L" : b == 1 ? "M" : "H", (int) x, 2, 18, 12, juce::Justification::centred);
         }
-        g.setFont(juce::FontOptions(10.f)); g.setColour(hotRed());
+        g.setFont(catfx::theme::mono(10.f)); g.setColour(hotRed());
         for (float t : { 0.f, 3.f, 6.f, 12.f, 24.f }) { g.drawText(t == 0.f ? "0" : "-" + juce::String((int) t), 196, (int) yGr(t) - 5, 28, 10, juce::Justification::left); g.setColour(catfx::viz::grid().brighter(0.4f)); g.drawHorizontalLine((int) yGr(t), 112.f, 196.f); g.setColour(hotRed()); }
-        g.setColour(Colours::dim()); g.setFont(juce::FontOptions(10.5f));
+        g.setColour(Colours::dim()); g.setFont(catfx::theme::mono(10.5f));
         g.drawText("L  R  (dB)", 30, (int) bot + 4, 80, 12, juce::Justification::centred); g.drawText("GR: low  mid  high", 106, (int) bot + 4, 120, 12, juce::Justification::centred);
     }
 private:
     Scaredy& proc;
 };
 
-const char* kLogoSvg = R"SVG(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="26" fill="#3b3516"/><path d="M24 58 H104 V104 H24 Z" fill="#0f0e05" opacity=".6"/><path d="M28 104 L26 58 M100 104 L102 58 M27 82 L17 74 M101 88 L111 80" stroke="#7a5426" stroke-width="5" fill="none" stroke-linecap="round"/><g fill="#5fa04e"><ellipse cx="14" cy="72" rx="7" ry="3.4" transform="rotate(-35 14 72)"/><ellipse cx="114" cy="78" rx="7" ry="3.4" transform="rotate(35 114 78)"/></g><ellipse cx="64" cy="100" rx="34" ry="6" fill="#bfa93f"/><path d="M42 88 L46 62 L59 74 Z M86 88 L82 62 L69 74 Z" fill="#e6ce55"/><path d="M47 80 L48.5 69 L54 75 Z M81 80 L79.5 69 L74 75 Z" fill="#3b3516" opacity=".6"/><ellipse cx="64" cy="88" rx="25" ry="16" fill="#e6ce55"/><ellipse cx="53" cy="86" rx="6" ry="6.3" fill="#f6f0c8"/><ellipse cx="75" cy="86" rx="6" ry="6.3" fill="#f6f0c8"/><rect x="51.6" y="80.5" width="2.8" height="11" rx="1.4" fill="#15130a"/><rect x="73.6" y="80.5" width="2.8" height="11" rx="1.4" fill="#15130a"/><path d="M61 93 L67 93 L64 97 Z" fill="#f08aa0"/><path d="M64 97 Q61 100 58 98 M64 97 Q67 100 70 98" stroke="#3b3516" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M41 93 L27 90 M41 97 L28 101 M87 93 L101 90 M87 97 L100 101" stroke="#f6e697" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="50" cy="103" rx="8" ry="3.6" fill="#f6e697"/><ellipse cx="78" cy="103" rx="8" ry="3.6" fill="#f6e697"/><path d="M30 12 L98 12 L108 24 L20 24 Z" fill="#d9ac66"/><rect x="20" y="24" width="88" height="34" fill="#c18f4a"/><path d="M57 12 L69 12 L70 24 L56 24 Z" fill="#ead6a4"/><rect x="56" y="24" width="14" height="34" fill="#e3c889"/><rect x="26" y="32" width="22" height="14" rx="1.5" fill="#f0e2b8"/><path d="M30 36 H44 M30 40 H40" stroke="#b08850" stroke-width="2"/><ellipse cx="89" cy="40" rx="9" ry="4" fill="#7a5424"/><rect x="20" y="55" width="88" height="4" fill="#8c6128"/><rect x="14" y="104" width="100" height="3" rx="1.5" fill="#5a5224"/><text x="64" y="123" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#f6e697">SC</text></svg>)SVG";
 
 // the speed read-out: note length when synced, Hz (drag to change) when free
 class SpeedBox : public juce::Component, public juce::SettableTooltipClient
@@ -830,8 +857,8 @@ public:
     void paint(juce::Graphics& g) override
     {
         const bool sync = proc.get("sync") > 0.5f; hzChip.setVisible(! sync);
-        auto r = getLocalBounds().toFloat(); g.setColour(juce::Colour(0xff111130)); g.fillRoundedRectangle(r, 6.f); g.setColour(Colours::dim().withAlpha(0.4f)); g.drawRoundedRectangle(r.reduced(0.5f), 6.f, 1.f);
-        if (sync) { g.setColour(catui::SodaPop::aqua()); g.setFont(juce::FontOptions(22.f)); g.drawText(Scaredy::speedNames()[(size_t) juce::jlimit(0, 13, (int) std::lround(proc.get("speed")))], getLocalBounds(), juce::Justification::centred); }
+        auto r = getLocalBounds().toFloat(); g.setColour(nv(0xff111130)); g.fillRoundedRectangle(r, 6.f); g.setColour(Colours::dim().withAlpha(0.4f)); g.drawRoundedRectangle(r.reduced(0.5f), 6.f, 1.f);
+        if (sync) { g.setColour(catui::SodaPop::aqua()); g.setFont(catfx::theme::font(22.f)); g.drawText(Scaredy::speedNames()[(size_t) juce::jlimit(0, 13, (int) std::lround(proc.get("speed")))], getLocalBounds(), juce::Justification::centred); }
     }
 private:
     Scaredy& proc;
@@ -845,7 +872,6 @@ struct Content : public juce::Component
 {
     Scaredy& proc; ScaredyEditor& ed;
     catui::RenderGate gate { *this };
-    std::unique_ptr<juce::Drawable> logo;
     std::vector<std::function<void(bool)>> tipSetters;
 
     // top
@@ -906,7 +932,6 @@ struct Content : public juce::Component
           offsetChip(par(p, "offset"), "", [this](float v) { return (v >= 0.f ? "+" : "") + juce::String(v, proc.get("offunit") > 0.5f ? 0 : 1); }, catui::SodaPop::aqua()),
           offUnit(par(p, "offunit"), { "ms", "smp" }, catui::SodaPop::mint())
     {
-        logo = juce::Drawable::createFromSVG(*juce::parseXML(juce::String::fromUTF8(kLogoSvg)));
         for (auto* c : std::initializer_list<juce::Component*>{ &power, &prevBtn, &nextBtn, &saveBtn, &tipsBtn, &gearBtn, &menuBtn, &sizeBtn, &presetBox, &multi, &slope, &cross, &linkedStrip, &linear, &scTrig, &env, &shapes,
                                                                 &snapChip, &gridChip, &swingChip, &specMode, &spectrum, &amount, &meters, &speed, &spPrev, &spNext, &syncStrip, &trigBox, &lock, &thresh,
                                                                 &limOn, &ceilChip, &smoothChip, &offsetChip, &offUnit })
@@ -1016,12 +1041,20 @@ struct Content : public juce::Component
         m.addSeparator();
         m.addItem(1, "Open GitHub page"); m.addItem(2, "Open releases page");
         m.addItem(3, "Info bubbles", true, proc.tipsOn());
+        juce::PopupMenu looks; for (int i = 0; i < 3; ++i) looks.addItem(10 + i, catfx::theme::names[i], true, catfx::theme::index() == i);
+        m.addSubMenu("Colour look", looks);
         m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&gearBtn), [this](int r)
         {
             const juce::String url("https://github.com/SpeakingColors/scaredy-cat");
             if (r == 1) juce::URL(url).launchInDefaultBrowser();
             else if (r == 2) juce::URL(url + "/releases").launchInDefaultBrowser();
             else if (r == 3) { proc.setTipsOn(! proc.tipsOn()); tipsBtn.setToggleState(proc.tipsOn(), juce::dontSendNotification); applyTips(); }
+            else if (r >= 10 && r < 13)
+            {
+                catfx::theme::set(r - 10, proc.getName(), true);
+                if (auto* top = getParentComponent()) { if (auto* l = dynamic_cast<ScaredyLAF*>(&top->getLookAndFeel())) l->apply(); top->sendLookAndFeelChange(); top->repaint(); }
+                repaint();
+            }
         });
     }
     void showMenu()
@@ -1106,56 +1139,56 @@ struct Content : public juce::Component
 
     void paint(juce::Graphics& g) override
     {
-        g.fillAll(Colours::panel());
-        if (logo) logo->drawWithin(g, juce::Rectangle<float>(10.f, 4.f, 46.f, 46.f), juce::RectanglePlacement::centred, 1.f);
-        g.setColour(Colours::accent()); g.setFont(juce::FontOptions(22.f, juce::Font::bold)); g.drawText("SCAREDY CAT", 64, 5, 250, 26, juce::Justification::left);
-        g.setColour(Colours::dim()); g.setFont(juce::FontOptions(11.5f)); g.drawText("ducks when the kick hits", 64, 30, 250, 14, juce::Justification::left);
+        g.fillAll(catfx::theme::index() == 1 ? Colours::panel() : nv(0xff161638));
+        drawBrandHead(g, { 10.f, 4.f, 46.f, 46.f });
+        g.setColour(Colours::accent()); g.setFont(catfx::theme::font(22.f, true)); g.drawText("SCAREDY CAT", 64, 5, 250, 26, juce::Justification::left);
+        g.setColour(Colours::dim()); g.setFont(catfx::theme::font(11.5f)); g.drawText("ducks when the kick hits", 64, 30, 250, 14, juce::Justification::left);
         auto panel = [&](juce::Rectangle<int> r) { g.setColour(card()); g.fillRoundedRectangle(r.toFloat(), 8.f); };
         panel({ 14, 62, 262, 580 }); panel({ 868, 62, 254, 580 }); panel({ 14, 648, 1108, 112 }); panel({ 14, 768, 1108, 76 });
         g.setColour(well()); g.fillRoundedRectangle(24.f, 520.f, 242.f, 112.f, 7.f);
-        g.setFont(juce::FontOptions(12.5f, juce::Font::bold));
+        g.setFont(catfx::theme::font(12.5f, true));
         g.setColour(title()); g.drawText("MULTIBAND", 28, 70, 90, 24, juce::Justification::left); g.drawText("BAND AMOUNTS", 28, 282, 234, 16, juce::Justification::centred);
         g.drawText("AMOUNT", 868, 70, 254, 18, juce::Justification::centred); g.drawText("WHAT YOU SEE", 34, 526, 160, 16, juce::Justification::left);
-        g.setColour(Colours::text()); g.setFont(juce::FontOptions(12.f)); g.drawText("Slope", 28, 104, 50, 26, juce::Justification::left);
-        g.setColour(Colours::dim()); g.setFont(juce::FontOptions(11.5f));
+        g.setColour(Colours::text()); g.setFont(catfx::theme::font(12.f)); g.drawText("Slope", 28, 104, 50, 26, juce::Justification::left);
+        g.setColour(Colours::dim()); g.setFont(catfx::theme::font(11.5f));
         g.drawFittedText("Dashed: the original sound.\nFill: what the ducking removes.\nLevel view: dB lost per band.\nThe sidechain only triggers.", 34, 548, 226, 78, juce::Justification::topLeft, 6);
         g.drawText("Envelopes", 28, 296, 1, 1, juce::Justification::left);
         {   // the two crossover frequencies, as two small value chips under the small graph
             auto hz = [](float f) { return f >= 1000.f ? juce::String(juce::String(f / 1000.f, 2).trimCharactersAtEnd("0").trimCharactersAtEnd(".")) + " kHz" : juce::String((int) std::lround(f)) + " Hz"; };
             auto chip = [&](juce::Rectangle<float> r, const juce::String& name, const juce::String& val)
             {
-                g.setColour(juce::Colour(0xff0b0b20)); g.fillRoundedRectangle(r, 6.f);
-                g.setColour(juce::Colour(0xff3a3a6a)); g.drawRoundedRectangle(r, 6.f, 1.f);
-                g.setColour(juce::Colour(0xff9aa0c8)); g.setFont(juce::FontOptions(10.5f)); g.drawText(name, r.reduced(6.f, 0.f).toNearestInt(), juce::Justification::centredLeft);
-                g.setColour(juce::Colour(0xff00e5c0)); g.setFont(juce::FontOptions(11.5f, juce::Font::bold)); g.drawText(val, r.reduced(6.f, 0.f).toNearestInt(), juce::Justification::centredRight);
+                g.setColour(nv(0xff0b0b20)); g.fillRoundedRectangle(r, 6.f);
+                g.setColour(nv(0xff3a3a6a)); g.drawRoundedRectangle(r, 6.f, 1.f);
+                g.setColour(nv(0xff9aa0c8)); g.setFont(catfx::theme::mono(10.5f)); g.drawText(name, r.reduced(6.f, 0.f).toNearestInt(), juce::Justification::centredLeft);
+                g.setColour(juce::Colour(0xff00e5c0)); g.setFont(catfx::theme::font(11.5f, true)); g.drawText(val, r.reduced(6.f, 0.f).toNearestInt(), juce::Justification::centredRight);
             };
             chip({ 28.f, 257.f, 114.f, 20.f }, "Low | Mid", hz(proc.get("xlo")));
             chip({ 148.f, 257.f, 114.f, 20.f }, "Mid | High", hz(proc.get("xhi")));
         }
-        g.setColour(title()); g.setFont(juce::FontOptions(12.5f, juce::Font::bold)); g.drawText("BAND SPECTRUM", 292, 488, 200, 18, juce::Justification::left);
-        g.setColour(Colours::dim()); g.setFont(juce::FontOptions(10.5f)); g.drawText("dashed: original   filled: removed", 500, 488, 220, 18, juce::Justification::right);
+        g.setColour(title()); g.setFont(catfx::theme::font(12.5f, true)); g.drawText("BAND SPECTRUM", 292, 488, 200, 18, juce::Justification::left);
+        g.setColour(Colours::dim()); g.setFont(catfx::theme::mono(10.5f)); g.drawText("dashed: original   filled: removed", 500, 488, 220, 18, juce::Justification::right);
         for (int b = 0; b < 3; ++b)
         {
-            const int x = 28 + b * 81; g.setColour(juce::Colour(0xff111130)); g.fillRoundedRectangle((float) x, 298.f, 72.f, 126.f, 7.f);
-            g.setColour(bandCol(b)); g.setFont(juce::FontOptions(12.f, juce::Font::bold)); g.drawText(b == 0 ? "Low" : b == 1 ? "Mid" : "High", x, 300, 72, 16, juce::Justification::centred);
+            const int x = 28 + b * 81; g.setColour(nv(0xff111130)); g.fillRoundedRectangle((float) x, 298.f, 72.f, 126.f, 7.f);
+            g.setColour(bandCol(b)); g.setFont(catfx::theme::font(12.f, true)); g.drawText(b == 0 ? "Low" : b == 1 ? "Mid" : "High", x, 300, 72, 16, juce::Justification::centred);
         }
         // readouts
         const float outPk = std::max(proc.peakL.load(), proc.peakR.load());
         float gr = 0.f; for (int b = 0; b < 3; ++b) gr = std::max(gr, -20.f * std::log10(std::max(1e-4f, proc.engine.mGain[b].load())));
-        g.setFont(juce::FontOptions(13.f, juce::Font::bold));
+        g.setFont(catfx::theme::font(13.f, true));
         g.setColour(Colours::dim()); g.drawText("OUT", 900, 288, 34, 18, juce::Justification::left); g.setColour(catui::SodaPop::mint()); g.drawText(dbText(outPk), 934, 288, 56, 18, juce::Justification::left);
         g.setColour(Colours::dim()); g.drawText("GR", 1000, 288, 24, 18, juce::Justification::left); g.setColour(hotRed()); g.drawText("-" + juce::String(gr, 1), 1024, 288, 56, 18, juce::Justification::left);
         // bottom labels and group frames
-        g.setFont(juce::FontOptions(11.f, juce::Font::bold)); g.setColour(Colours::dim());
+        g.setFont(catfx::theme::font(11.f, true)); g.setColour(Colours::dim());
         g.drawText("SPEED", 26, 798, 48, 18, juce::Justification::left); g.drawText("TRIGGER", 298, 798, 54, 18, juce::Justification::left);
         {   // drive row
             static const char* dn[7] = { "TUBE", "TAPE", "SOFT", "DRIVE", "TRANS", "FUZZ", "LOUDNESS" };
             const juce::Colour dcol[7] = { catui::SodaPop::amber(), catui::SodaPop::orange(), catui::SodaPop::mint(), catui::SodaPop::aqua(), catui::SodaPop::orchid(), catui::SodaPop::hotPink(), catui::SodaPop::periwinkle() };
-            g.setColour(title()); g.setFont(juce::FontOptions(12.5f, juce::Font::bold)); g.drawText("DRIVE: six stages in series, mix any of them", 26, 652, 560, 18, juce::Justification::left); g.drawText("LOUDNESS", 706, 652, 110, 18, juce::Justification::centred);
+            g.setColour(title()); g.setFont(catfx::theme::font(12.5f, true)); g.drawText("DRIVE: six stages in series, mix any of them", 26, 652, 560, 18, juce::Justification::left); g.drawText("LOUDNESS", 706, 652, 110, 18, juce::Justification::centred);
             g.setColour(Colours::dim().withAlpha(0.5f)); g.drawVerticalLine(660, 656.f, 752.f); g.drawVerticalLine(836, 656.f, 752.f);
-            g.setFont(juce::FontOptions(11.5f, juce::Font::bold));
+            g.setFont(catfx::theme::font(11.5f, true));
             for (int k = 0; k < 6; ++k) { g.setColour(dcol[k]); g.drawText(dn[k], 40 + k * 92, 670, 84, 14, juce::Justification::centred); }
-            g.setColour(Colours::dim()); g.setFont(juce::FontOptions(11.5f));
+            g.setColour(Colours::dim()); g.setFont(catfx::theme::font(11.5f));
             g.drawFittedText("Order: Soft, Tape, Tube, Drive, Transistor, Fuzz. Each stage keeps the level about the same. Drive, Transistor and Fuzz are the PurrOne stages and get nasty above 80 %.\n\nLoudness: a smooth opto leveller plus a hidden soft clipper before the limiter. 0 % is off.", 848, 656, 264, 96, juce::Justification::topLeft, 8);
         }
         auto frame = [&](juce::Rectangle<int> r, juce::Colour c, const juce::String& t, int tw)
@@ -1169,7 +1202,7 @@ struct Content : public juce::Component
 struct ScaredyEditor::Impl
 {
     ScaredyLAF laf; Content content; juce::TooltipWindow tips; std::unique_ptr<juce::ResizableBorderComponent> border;
-    Impl(ScaredyEditor& e, Scaredy& p) : content(e, p), tips(&e, 1000) {}
+    Impl(ScaredyEditor& e, Scaredy& p) : laf((catfx::theme::load(p.getName()), 0)), content(e, p), tips(&e, 1000) {}
 };
 
 ScaredyEditor::ScaredyEditor(Scaredy& p) : AudioProcessorEditor(&p)
@@ -1190,7 +1223,7 @@ ScaredyEditor::ScaredyEditor(Scaredy& p) : AudioProcessorEditor(&p)
 ScaredyEditor::~ScaredyEditor() { setLookAndFeel(nullptr); }
 void ScaredyEditor::paint(juce::Graphics& g)
 {
-    g.fillAll(Colours::panel());
+    g.fillAll(catfx::theme::index() == 1 ? Colours::panel() : nv(0xff161638));
     catui::drawWoodCheeks(g, getLocalBounds(), (int) std::lround(kCheek * (double) getWidth() / kBaseW));
 }
 void ScaredyEditor::mouseDoubleClick(const juce::MouseEvent& e)
